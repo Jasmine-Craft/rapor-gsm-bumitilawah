@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rapor GSM Bumi Tilawah — SDN Kedungjajang 02</title>
+
+  <!-- Tailwind CSS v3 Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Library Pendukung: SheetJS, html2canvas, jsPDF, JSZip, docx-preview & Mammoth (fallback) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.6/dist/docx-preview.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Stylesheet Modular (path relatif agar aman di GitHub Pages subpath) -->
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/print.css" />
+  <!-- Override dinamis ukuran kertas @page (A4 / F4) saat cetak browser -->
+  <style id="dynamic-print-page"></style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+
+  <!-- =====================================================================
+       1. HALAMAN LOGIN AWAL (AuthAdapter)
+       ===================================================================== -->
+  <section id="auth-screen" class="min-h-screen flex items-center justify-center p-4" style="background: linear-gradient(135deg, #064e3b 0%, #0f5132 50%, #065f46 100%);">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-emerald-200/40">
+      <div class="px-6 pt-8 pb-6 text-center" style="background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%);">
+        <div class="mx-auto mb-3 flex items-center justify-center gap-3">
+          <div id="login-logo-left" class="w-14 h-14 flex items-center justify-center"></div>
+          <div class="h-10 w-px bg-emerald-200"></div>
+          <div id="login-logo-right" class="w-14 h-14 flex items-center justify-center"></div>
+        </div>
+        <span class="inline-block px-3 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-amber-100 text-amber-800 mb-2">
+          Gerakan Sekolah Mengaji
+        </span>
+        <h1 class="text-xl font-extrabold text-emerald-950 leading-tight">Rapor Bumi Tilawah</h1>
+        <p class="text-xs font-medium text-emerald-800/80 mt-1">SD Negeri Kedungjajang 02 Lumajang</p>
+      </div>
+
+      <form id="login-form" class="px-6 pb-7 pt-2 space-y-4">
+        <div id="login-error" class="hidden rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold px-3.5 py-2.5"></div>
+
+        <div>
+          <label for="login-username" class="block text-xs font-semibold text-slate-700 mb-1.5">Username</label>
+          <input id="login-username" type="text" autocomplete="username" placeholder="Masukkan username"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600" required />
+        </div>
+
+        <div>
+          <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+          <div class="relative">
+            <input id="login-password" type="password" autocomplete="current-password" placeholder="Masukkan password"
+              class="w-full px-3.5 py-2.5 pr-11 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600" required />
+            <button type="button" id="btn-toggle-pass" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-500 hover:text-emerald-700 rounded-lg" title="Tampilkan/Sembunyikan Password">
+              <svg id="eye-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs">
+          <label class="flex items-center gap-2 text-slate-600 cursor-pointer select-none">
+            <input id="login-remember" type="checkbox" checked class="w-4 h-4 rounded accent-emerald-700" />
+            <span>Ingat sesi login</span>
+          </label>
+          <button type="button" id="btn-fill-default" class="font-semibold text-amber-700 hover:text-amber-800 underline underline-offset-2">
+            Isi Akun Default
+          </button>
+        </div>
+
+        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow-md transition active:scale-[0.99]">
+          Masuk ke Aplikasi
+        </button>
+
+        <div class="text-center text-[11px] text-slate-500 pt-1">
+          Default: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-semibold text-slate-700">admin</code> /
+          <code class="bg-slate-100 px-1.5 py-0.5 rounded font-semibold text-slate-700">gsm2026</code>
+        </div>
+        <p class="text-center text-[11px] italic font-medium text-emerald-800/80 pt-1">
+          Mencetak Generasi Qurani Berprestasi
+        </p>
+      </form>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       2. SHELL UTAMA APLIKASI (Header + 5 Tab + Footer)
+       ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-emerald-900 text-white shadow-md">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="header-logo" class="w-10 h-10 shrink-0 flex items-center justify-center bg-white/10 rounded-xl p-1"></div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate">Rapor GSM — Bumi Tilawah Lumajang</h1>
+            <p id="header-subtitle" class="text-[11px] sm:text-xs text-emerald-200 truncate">SDN Kedungjajang 02 • Semester Ganjil • 2026-2027</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="autosave-badge" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium bg-emerald-800/90 border border-emerald-700 text-emerald-100 px-2.5 py-1 rounded-full">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Tersimpan otomatis
+          </span>
+          <button type="button" id="btn-header-cetak-semua" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            <span class="hidden sm:inline">Cetak Semua</span>
+          </button>
+          <button type="button" id="btn-logout" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-red-600 text-white text-xs font-semibold transition">
+            Keluar
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="bg-emerald-950/60 border-t border-emerald-800/80">
+        <div class="max-w-7xl mx-auto px-2 sm:px-6 flex overflow-x-auto gap-1 py-1.5" role="tablist">
+          <button type="button" data-tab="ringkasan" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-white text-emerald-900 shadow-sm">
+            1. Ringkasan
+          </button>
+          <button type="button" data-tab="leger" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition text-emerald-100 hover:bg-white/10">
+            2. Input Leger Nilai
+          </button>
+          <button type="button" data-tab="pratinjau" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition text-emerald-100 hover:bg-white/10">
+            3. Pratinjau &amp; Cetak Rapor
+          </button>
+          <button type="button" data-tab="template" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition text-emerald-100 hover:bg-white/10">
+            4. Template Rapor
+          </button>
+          <button type="button" data-tab="pengaturan" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition text-emerald-100 hover:bg-white/10">
+            5. Pengaturan &amp; Backup
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+      <!-- ==================== TAB 1: RINGKASAN ==================== -->
+      <section id="tab-ringkasan" class="tab-panel space-y-5">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="stat-cards"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm lg:col-span-1">
+            <h2 class="text-sm font-bold text-slate-900 mb-1">Distribusi Predikat</h2>
+            <p class="text-xs text-slate-500 mb-4">Berdasarkan rata-rata akhir bulat</p>
+            <div id="predikat-bars" class="space-y-3"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm lg:col-span-1">
+            <h2 class="text-sm font-bold text-emerald-900 mb-1">Nilai Tertinggi</h2>
+            <p class="text-xs text-slate-500 mb-3">Top 5 siswa berdasarkan rata-rata akhir</p>
+            <div id="top-students-list" class="space-y-2"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm lg:col-span-1">
+            <h2 class="text-sm font-bold text-amber-800 mb-1">Perlu Perhatian / Bimbingan</h2>
+            <p class="text-xs text-slate-500 mb-3">Siswa dengan nilai terendah atau &lt; KKM</p>
+            <div id="attention-students-list" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-r from-emerald-900 to-emerald-700 rounded-2xl p-5 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-base font-bold">Siap Mencetak Rapor Semester?</h3>
+            <p class="text-xs text-emerald-100 mt-0.5">
+              Template aktif: <strong id="dash-active-template-name" class="text-amber-300">Resmi Bumi Tilawah × SDN</strong>.
+              Buka Pusat Cetak atau sesuaikan template lembaga Anda.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="btn-dash-to-template" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition">
+              Ganti / Import Template
+            </button>
+            <button type="button" id="btn-dash-to-leger" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition">
+              Buka Input Leger
+            </button>
+            <button type="button" id="btn-dash-cetak-semua" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow transition">
+              Cetak Semua Rapor
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: INPUT LEGER NILAI ==================== -->
+      <section id="tab-leger" class="tab-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="leger-search" type="text" placeholder="Cari nama siswa..."
+                class="w-full sm:w-56 px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              <select id="leger-filter-gsm" class="px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                <option value="">Semua Kelas GSM</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-add-student" class="px-3.5 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold transition">
+                + Tambah Siswa
+              </button>
+              <button type="button" id="btn-leger-export-xlsx" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold transition">
+                Export Excel (.xlsx)
+              </button>
+              <button type="button" id="btn-leger-cetak-semua" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">
+                Cetak Semua
+              </button>
+            </div>
+          </div>
+
+          <div class="flex overflow-x-auto gap-1.5 pt-2 border-t border-slate-100">
+            <button type="button" data-subtab="identitas" class="subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-emerald-100 text-emerald-900">Identitas &amp; Tahfidz</button>
+            <button type="button" data-subtab="btq" class="subtab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200">BTQ</button>
+            <button type="button" data-subtab="diniyah" class="subtab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200">Diniyah</button>
+            <button type="button" data-subtab="hasil" class="subtab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200">Hasil Otomatis</button>
+            <button type="button" data-subtab="semua" class="subtab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200">Semua Kolom</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto max-h-[68vh]">
+            <table class="leger-table w-full border-collapse text-xs">
+              <thead id="leger-thead" class="sticky top-0 z-20 bg-emerald-900 text-white"></thead>
+              <tbody id="leger-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+          <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+            <span>Tips: Nilai kosong/strip (<code>-</code>) tidak ikut pembagi rata-rata. Kolom merah menandakan nilai &lt; KKM.</span>
+            <span id="leger-count-label" class="font-semibold text-slate-800">0 siswa</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: PRATINJAU & CETAK RAPOR ==================== -->
+      <section id="tab-pratinjau" class="tab-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-prev-student" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition">&larr; Prev</button>
+              <select id="preview-student-select" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold min-w-[190px] max-w-full focus:outline-none focus:ring-2 focus:ring-emerald-600"></select>
+              <button type="button" id="btn-next-student" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition">Next &rarr;</button>
+              <select id="preview-template-select" title="Pilih Template Cetak Rapor" class="px-3 py-2 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-950 text-xs font-bold min-w-[200px] max-w-full focus:outline-none focus:ring-2 focus:ring-emerald-600"></select>
+              <button type="button" id="btn-preview-manage-template" class="px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-200 text-xs font-bold transition">
+                Import / Kelola Template
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-cetak-1" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold shadow-sm transition">
+                Cetak 1 Siswa
+              </button>
+              <button type="button" id="btn-cetak-semua" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">
+                <span id="label-cetak-semua-btn">Cetak Semua (10 Siswa)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-slate-100 text-xs">
+            <div class="flex flex-wrap items-center gap-3">
+              <button type="button" id="btn-swap-logo" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-semibold transition">
+                <span id="label-logo-pos">Tukar Logo (Sekolah Kiri / Bumi Kanan)</span>
+              </button>
+              <button type="button" id="btn-swap-ttd" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-semibold transition">
+                <span id="label-ttd-pos">Tukar Posisi TTD (Kepsek Kiri / Ketua Kanan)</span>
+              </button>
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-slate-600">Tinggi TTD:</span>
+                <input id="quick-ttd-height" type="range" min="32" max="90" value="54" class="w-24 accent-emerald-700" />
+                <span id="quick-ttd-height-val" class="font-bold text-slate-800 w-9">54px</span>
+              </div>
+            </div>
+            <span id="preview-paper-label" class="text-slate-500">Pratinjau Kertas A4 (210 &times; 297 mm)</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-200/80 rounded-2xl border border-slate-300 preview-scroll-box">
+          <div id="preview-sheet-container"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: TEMPLATE RAPOR ==================== -->
+      <section id="tab-template" class="tab-panel hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h2 class="text-sm font-bold text-emerald-900">Galeri Template Rapor Tersimpan</h2>
+                <p class="text-xs text-slate-500">Pilih preset bawaan atau template kustom lembaga Anda.</p>
+              </div>
+              <button type="button" id="btn-tpl-download-sample" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold transition">
+                Unduh Contoh Template (.html)
+              </button>
+            </div>
+            <div id="tpl-gallery" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3 flex flex-col">
+            <h2 class="text-sm font-bold text-emerald-900 border-b border-slate-100 pb-2">Import Template Baru</h2>
+            <div id="tpl-dropzone" class="flex-1 min-h-[160px] rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 hover:border-emerald-500 hover:bg-emerald-50/40 transition flex flex-col items-center justify-center p-4 text-center cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-9 h-9 text-emerald-700 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+              <p class="text-xs font-bold text-slate-800">Tarik &amp; lepaskan file di sini</p>
+              <p class="text-[11px] text-slate-500 mt-1">Mendukung: <strong>.docx</strong> (Word), <strong>.html/.htm</strong>, atau <strong>.json</strong> (Paket Template)</p>
+              <label class="mt-3 cursor-pointer px-3.5 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold transition">
+                Pilih File Template
+                <input type="file" id="tpl-file-input" accept=".docx,.html,.htm,.json" class="hidden" />
+              </label>
+            </div>
+            <label class="flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer select-none">
+              <input type="checkbox" id="tpl-docx-auto-borders" class="w-4 h-4 rounded accent-emerald-700" />
+              <span>Hanya mode fallback Mammoth (mode presisi Word otomatis mempertahankan garis asli dokumen)</span>
+            </label>
+            <p class="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 leading-relaxed">
+              <strong>Engine Presisi Aktif:</strong> File <strong>.docx</strong> dirender langsung dari struktur asli Word (border, kop, logo, ukuran kertas &amp; header/footer tetap sama). File <strong>.html</strong> mempertahankan seluruh tag <code>&lt;style&gt;</code> secara terisolasi.
+            </p>
+          </div>
+        </div>
+
+        <div id="tpl-tag-mapper-card" class="hidden bg-white rounded-2xl border border-amber-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 pb-2">
+            <div>
+              <h2 class="text-sm font-bold text-amber-900">Detektor Tag &amp; Pemetaan Data Rapor</h2>
+              <p class="text-xs text-slate-500">Tag hijau otomatis terhubung. Tag kuning bisa dipetakan manual tanpa mengedit file asli.</p>
+            </div>
+            <span id="tpl-tag-stats" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">0 tag</span>
+          </div>
+          <div id="tpl-tag-mapper-notice" class="hidden rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs px-3.5 py-2.5 leading-relaxed"></div>
+          <div id="tpl-tag-mapper-body" class="space-y-2.5"></div>
+
+          <div id="tpl-text-replace-wrap" class="hidden pt-3 border-t border-amber-100 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs font-extrabold text-slate-800">Peta Ganti Teks Contoh &rarr; Data Otomatis</h3>
+                <p class="text-[11px] text-slate-500">Cocok jika file Word/HTML masih berisi nama/nilai contoh (bukan tag <code>{{...}}</code> atau <code>&lt;&lt;...&gt;&gt;</code>).</p>
+              </div>
+              <button type="button" id="btn-tpl-add-replace" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold transition">
+                + Tambah Baris Pengganti
+              </button>
+            </div>
+            <div id="tpl-text-replace-list" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-sm font-bold text-emerald-900">
+                Editor Visual &amp; Branding: <span id="tpl-editor-active-name" class="text-amber-700">-</span>
+              </h2>
+              <p class="text-xs text-slate-500">Setiap template menyimpan ukuran kertas, warna aksen, font, kop, dan label TTD sendiri.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-tpl-duplicate" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold transition">
+                Duplikat &amp; Edit
+              </button>
+              <button type="button" id="btn-tpl-export-json" class="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition">
+                Ekspor Paket (.json)
+              </button>
+              <button type="button" id="btn-tpl-toggle-code" class="px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold transition">
+                Tampilkan Editor Kode HTML
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Nama Template</label>
+              <input id="tpl-field-name" type="text" class="leger-input" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Ukuran Kertas</label>
+              <select id="tpl-field-paper" class="leger-input">
+                <option value="a4">A4 Portrait (210 &times; 297 mm)</option>
+                <option value="f4">F4 / Folio Portrait (215 &times; 330 mm)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Jenis Font Rapor</label>
+              <select id="tpl-field-font" class="leger-input">
+                <option value='"Times New Roman", Times, Georgia, serif'>Times New Roman (Klasik)</option>
+                <option value='Georgia, "Times New Roman", serif'>Georgia (Elegan)</option>
+                <option value='Arial, Helvetica, sans-serif'>Arial (Bersih)</option>
+                <option value='Inter, system-ui, sans-serif'>Inter (Modern)</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Warna Aksen</label>
+                <input id="tpl-field-accent" type="color" class="w-full h-8 rounded-lg border border-slate-300 cursor-pointer p-0.5 bg-white" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Margin (mm)</label>
+                <input id="tpl-field-margin" type="number" min="5" max="25" class="leger-input text-center" />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs pt-2 border-t border-slate-100">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Label Jabatan Kiri/Kepsek</label>
+              <input id="tpl-field-label-kepsek" type="text" placeholder="Kepala Sekolah" class="leger-input" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Label Jabatan Ketua Lembaga</label>
+              <input id="tpl-field-label-ketua" type="text" placeholder="Ketua Bumi Tilawah Lumajang" class="leger-input" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Label Wali / Guru Pengampu</label>
+              <input id="tpl-field-label-wali" type="text" placeholder="Guru Kelas GSM" class="leger-input" />
+            </div>
+          </div>
+
+          <div id="tpl-code-editor-wrap" class="hidden space-y-4 pt-3 border-t border-slate-100">
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+              <div class="xl:col-span-2 space-y-2">
+                <div class="flex items-center justify-between">
+                  <label class="text-xs font-bold text-slate-800">Kode HTML Template Kustom</label>
+                  <button type="button" id="btn-tpl-save-html" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">
+                    Simpan Perubahan HTML
+                  </button>
+                </div>
+                <textarea id="tpl-html-textarea" rows="16" class="w-full font-mono text-xs p-3 rounded-xl border border-slate-300 bg-slate-950 text-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-600" placeholder="Tempel atau tulis kode HTML template di sini. Gunakan {{NAMA_SISWA}} atau <<NAMA>>..."></textarea>
+              </div>
+              <div class="space-y-2">
+                <p class="text-xs font-bold text-slate-800">Daftar Tag Placeholder (Klik untuk Salin)</p>
+                <div id="tpl-tag-cheatsheet" class="max-h-[340px] overflow-y-auto space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px]"></div>
+              </div>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-slate-800 mb-2">Pratinjau Langsung (Live Preview)</p>
+              <div class="bg-slate-200/80 rounded-xl border border-slate-300 preview-scroll-box">
+                <div id="tpl-live-preview-box"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: PENGATURAN & BACKUP ==================== -->
+      <section id="tab-pengaturan" class="tab-panel hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <h2 class="text-sm font-bold text-emerald-900 border-b border-slate-100 pb-2">Identitas Lembaga &amp; Sekolah</h2>
+            <div class="grid grid-cols-1 gap-3 text-xs">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Nama Lembaga</label>
+                <input data-setting="namaLembaga" type="text" class="leger-input" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Sub Lembaga</label>
+                <input data-setting="subLembaga" type="text" class="leger-input" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Nama Sekolah</label>
+                  <input data-setting="namaSekolah" type="text" class="leger-input" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Judul Kop Sekolah</label>
+                  <input data-setting="judulKopSekolah" type="text" class="leger-input" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Semester</label>
+                  <select data-setting="semester" class="leger-input">
+                    <option value="Ganjil">Ganjil</option>
+                    <option value="Genap">Genap</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Tahun Pelajaran</label>
+                  <input data-setting="tahunPelajaran" type="text" class="leger-input" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">KKM Global</label>
+                  <input data-setting="kkmGlobal" type="number" min="0" max="100" class="leger-input text-center" />
+                </div>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Alamat Sekolah</label>
+                <input data-setting="alamatSekolah" type="text" class="leger-input" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Motto Footer Rapor (Tulis Miring)</label>
+                <input data-setting="mottoFooter" type="text" class="leger-input italic" placeholder="Mencetak Generasi Qurani Berprestasi" />
+              </div>
+
+              <!-- Upload Logo & Pengaturan Posisi Kiri/Kanan -->
+              <div class="pt-3 border-t border-slate-100 space-y-3">
+                <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="font-bold text-emerald-900">Posisi Logo pada Kop Rapor</p>
+                    <button type="button" id="btn-setting-swap-logo" class="px-2.5 py-1 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-[11px] font-bold transition">
+                      &#8644; Tukar Posisi
+                    </button>
+                  </div>
+                  <div class="flex flex-wrap gap-4">
+                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                      <input type="radio" name="logoPos" value="sekolah-left" class="accent-emerald-700" />
+                      <span>Sekolah Kiri &bull; Bumi Tilawah Kanan</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                      <input type="radio" name="logoPos" value="bumi-left" class="accent-emerald-700" />
+                      <span>Bumi Tilawah Kiri &bull; Sekolah Kanan</span>
+                    </label>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 bg-white border border-emerald-200 rounded-xl px-3 py-2">
+                    <div class="flex flex-col items-center gap-1 min-w-[82px]">
+                      <div id="setting-logo-preview-left" class="w-10 h-10 flex items-center justify-center bg-slate-50 rounded-lg border border-slate-200 p-0.5"></div>
+                      <span id="setting-logo-cap-left" class="text-[10px] font-semibold text-slate-600">Kiri: Sekolah</span>
+                    </div>
+                    <div class="flex-1 text-center text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b-2 border-double border-slate-300 pb-1">
+                      Kop Surat Rapor
+                    </div>
+                    <div class="flex flex-col items-center gap-1 min-w-[82px]">
+                      <div id="setting-logo-preview-right" class="w-10 h-10 flex items-center justify-center bg-slate-50 rounded-lg border border-slate-200 p-0.5"></div>
+                      <span id="setting-logo-cap-right" class="text-[10px] font-semibold text-slate-600">Kanan: Bumi Tilawah</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <p class="font-semibold text-slate-700">Logo Sekolah</p>
+                      <span id="badge-pos-sekolah" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Posisi: Kiri</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <label class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-emerald-800 text-white text-[11px] font-bold hover:bg-emerald-900">
+                        Upload PNG/JPG
+                        <input type="file" accept="image/*" class="hidden" id="upload-logo-kiri" />
+                      </label>
+                      <button type="button" id="reset-logo-kiri" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-semibold hover:bg-slate-100">
+                        Reset SVG
+                      </button>
+                    </div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <p class="font-semibold text-slate-700">Logo Bumi Tilawah</p>
+                      <span id="badge-pos-bumi" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Posisi: Kanan</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <label class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-emerald-800 text-white text-[11px] font-bold hover:bg-emerald-900">
+                        Upload PNG/JPG
+                        <input type="file" accept="image/*" class="hidden" id="upload-logo-kanan" />
+                      </label>
+                      <button type="button" id="reset-logo-kanan" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-semibold hover:bg-slate-100">
+                        Reset SVG
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pejabat & Pengaturan TTD -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <h2 class="text-sm font-bold text-emerald-900 border-b border-slate-100 pb-2">Pejabat &amp; Tata Letak Tanda Tangan (TTD)</h2>
+            <div class="grid grid-cols-1 gap-3 text-xs">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Tempat &amp; Tanggal Rapor</label>
+                <input data-setting="tempatTanggal" type="text" class="leger-input" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Guru Kelas GSM</label>
+                  <input data-setting="guruGsm" type="text" class="leger-input" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Ketua Bumi Tilawah</label>
+                  <input data-setting="ketuaBumi" type="text" class="leger-input" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Kepala Sekolah</label>
+                  <input data-setting="kepalaSekolah" type="text" class="leger-input" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">NIP Kepala Sekolah</label>
+                  <input data-setting="nipKepsek" type="text" class="leger-input" />
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+                <p class="font-bold text-emerald-900">Posisi TTD Mengetahui (Baris Bawah)</p>
+                <div class="flex flex-wrap gap-4">
+                  <label class="inline-flex items-center gap-2 cursor-pointer">
+                    <input type="radio" name="ttdPos" value="kepsek-left" class="accent-emerald-700" />
+                    <span>Kepala Sekolah Kiri &bull; Ketua Kanan</span>
+                  </label>
+                  <label class="inline-flex items-center gap-2 cursor-pointer">
+                    <input type="radio" name="ttdPos" value="ketua-left" class="accent-emerald-700" />
+                    <span>Ketua Kiri &bull; Kepala Sekolah Kanan</span>
+                  </label>
+                </div>
+                <div class="pt-1 flex items-center gap-3">
+                  <span class="font-semibold text-emerald-900">Tinggi Ruang TTD:</span>
+                  <input id="setting-ttd-height" type="range" min="32" max="90" value="54" class="flex-1 accent-emerald-700" />
+                  <span id="setting-ttd-height-val" class="font-bold text-emerald-900 w-10 text-right">54px</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1.5">
+                  <p class="font-semibold text-slate-700">TTD Guru GSM</p>
+                  <label class="inline-block cursor-pointer px-2 py-1 rounded bg-slate-800 text-white text-[10.5px] font-bold">
+                    Upload <input type="file" accept="image/*" class="hidden" id="upload-ttd-guru" />
+                  </label>
+                  <button type="button" id="reset-ttd-guru" class="block mx-auto text-[10px] text-red-600 hover:underline">Hapus</button>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1.5">
+                  <p class="font-semibold text-slate-700">TTD Kepsek</p>
+                  <label class="inline-block cursor-pointer px-2 py-1 rounded bg-slate-800 text-white text-[10.5px] font-bold">
+                    Upload <input type="file" accept="image/*" class="hidden" id="upload-ttd-kepsek" />
+                  </label>
+                  <button type="button" id="reset-ttd-kepsek" class="block mx-auto text-[10px] text-red-600 hover:underline">Hapus</button>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1.5">
+                  <p class="font-semibold text-slate-700">TTD Ketua</p>
+                  <label class="inline-block cursor-pointer px-2 py-1 rounded bg-slate-800 text-white text-[10.5px] font-bold">
+                    Upload <input type="file" accept="image/*" class="hidden" id="upload-ttd-ketua" />
+                  </label>
+                  <button type="button" id="reset-ttd-ketua" class="block mx-auto text-[10px] text-red-600 hover:underline">Hapus</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Akun Login -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <h2 class="text-sm font-bold text-emerald-900 border-b border-slate-100 pb-2">Pengaturan Akun Login</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Username Baru</label>
+                <input id="setting-auth-user" type="text" class="leger-input" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Password Baru</label>
+                <input id="setting-auth-pass" type="text" class="leger-input" />
+              </div>
+            </div>
+            <button type="button" id="btn-save-auth" class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold transition">
+              Simpan Perubahan Akun
+            </button>
+          </div>
+
+          <!-- Backup, Restore & Excel -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <h2 class="text-sm font-bold text-emerald-900 border-b border-slate-100 pb-2">Backup, Restore &amp; Excel</h2>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="btn-backup-json" class="px-3.5 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold transition">
+                Unduh Backup (.json)
+              </button>
+              <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold transition">
+                Restore Backup (.json)
+                <input type="file" accept=".json" class="hidden" id="input-restore-json" />
+              </label>
+              <button type="button" id="btn-export-xlsx" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition">
+                Export Excel (.xlsx)
+              </button>
+              <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 text-xs font-bold transition">
+                Import Excel (.xlsx)
+                <input type="file" accept=".xlsx,.xls" class="hidden" id="input-import-xlsx" />
+              </label>
+              <button type="button" id="btn-reset-default" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold transition">
+                Reset ke 10 Siswa Awal
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500">
+              Data tersimpan otomatis di <code>localStorage</code> browser ini. Selalu simpan file Backup JSON secara berkala.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer Utama Aplikasi -->
+    <footer class="bg-white border-t border-slate-200 py-3.5 px-4 text-center mt-4">
+      <p id="app-footer-motto" class="text-xs italic font-semibold text-emerald-900">Mencetak Generasi Qurani Berprestasi</p>
+      <p class="text-[11px] text-slate-500 mt-0.5">Gerakan Sekolah Mengaji &bull; Bumi Tilawah Lumajang &times; SD Negeri Kedungjajang 02</p>
+    </footer>
+  </div>
+
+  <!-- =====================================================================
+       3. MODAL TAMBAH SISWA BARU
+       ===================================================================== -->
+  <div id="add-student-modal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
+      <div class="px-5 py-3.5 bg-emerald-900 text-white flex items-center justify-between">
+        <h3 class="text-sm font-bold">Tambah Siswa Baru</h3>
+        <button type="button" id="btn-close-add-modal" class="text-emerald-200 hover:text-white text-lg font-bold leading-none">&times;</button>
+      </div>
+      <form id="add-student-form" class="p-5 space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Nama Lengkap Siswa</label>
+          <input id="new-nama" type="text" required placeholder="CONTOH: BIANCA PUTRI AMARA" class="leger-input uppercase" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Kelas Regular (Manual)</label>
+            <input id="new-kelas-reg" type="text" value="1" placeholder="1" class="leger-input" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Kelas GSM (Manual)</label>
+            <input id="new-kelas-gsm" type="text" value="Nahawand 1" placeholder="Nahawand 1" class="leger-input" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Capaian Tahfidz</label>
+          <input id="new-tahfidz" type="text" placeholder="Contoh: annas - al-falaq" class="leger-input" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btn-cancel-add-modal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold">Simpan Siswa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       4. MODAL PUSAT CETAK & UNDUH (PDF, WORD A4/F4, BROWSER PRINT, HTML)
+       ===================================================================== -->
+  <div id="print-center-modal" class="hidden fixed inset-0 z-50 bg-slate-900/90 flex flex-col">
+    <div class="bg-slate-900 text-white border-b border-slate-700 px-4 sm:px-6 py-3 shrink-0 space-y-2">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <h2 id="print-modal-title" class="text-sm sm:text-base font-extrabold text-white">Siap Cetak</h2>
+          <p class="text-[11px] text-slate-300 mt-0.5">
+            Pilih <strong class="text-blue-300">Unduh PDF</strong>, <strong class="text-sky-300">Unduh Word (A4/F4)</strong>, <strong class="text-emerald-300">Cetak Browser</strong>, atau <strong class="text-amber-300">File HTML</strong>.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-pc-download-pdf" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span id="label-pc-download-pdf">Unduh PDF (A4 Vektor Tajam)</span>
+          </button>
+
+          <!-- Pilihan Kertas + Tombol Unduh Word A4/F4 -->
+          <div class="inline-flex items-center rounded-xl overflow-hidden border border-sky-500/70 bg-sky-700 shadow">
+            <select id="pc-word-paper" title="Ukuran kertas unduh Word" class="bg-sky-900 text-white text-xs font-bold px-2.5 py-2 border-r border-sky-600 focus:outline-none">
+              <option value="a4">A4</option>
+              <option value="f4">F4</option>
+            </select>
+            <button type="button" id="btn-pc-download-docx" class="inline-flex items-center gap-1.5 px-3 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span id="label-pc-download-docx">Unduh Word (.doc)</span>
+            </button>
+          </div>
+
+          <button type="button" id="btn-pc-browser-print" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition">
+            Cetak Langsung
+          </button>
+          <button type="button" id="btn-pc-open-tab" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow transition">
+            Tab Baru
+          </button>
+          <button type="button" id="btn-pc-download-html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow transition">
+            File (.html)
+          </button>
+          <button type="button" id="btn-pc-close" class="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition">
+            Tutup
+          </button>
+        </div>
+      </div>
+
+      <div id="pdf-progress-wrap" class="hidden pt-1">
+        <div class="flex items-center justify-between text-[11px] text-blue-200 mb-1">
+          <span id="pdf-progress-text">Menyiapkan dokumen PDF...</span>
+          <span id="pdf-progress-pct">0%</span>
+        </div>
+        <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden">
+          <div id="pdf-progress-bar" class="h-full bg-blue-500 transition-all duration-200" style="width: 0%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="print-center-pages" class="flex-1 overflow-y-auto overflow-x-auto p-4 sm:p-6 space-y-6 bg-slate-800"></div>
+  </div>
+
+  <!-- =====================================================================
+       5. STAGING OFFSCREEN HTML2CANVAS, TOAST & PRINT ROOT
+       ===================================================================== -->
+  <div id="pdf-staging" aria-hidden="true"></div>
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+  <div id="print-root"></div>
+
+  <!-- Entry Point ES Module (memuat kalkulator.js & storage.js secara otomatis) -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
